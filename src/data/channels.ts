@@ -1,0 +1,265 @@
+export type ChannelId = 1 | 2 | 3 | 4 | 5 | 6;
+
+export interface ChannelDefinition {
+  id: ChannelId;
+  code: string;
+  roman: string;
+  name: string;
+  subtitle: string;
+  whisper: string;
+  plainMeaning: string;
+  playfulTwist: string;
+  ramDassQuotes: string[];
+  shellLabel: string;
+  inTime: boolean;
+  /** Primary & accent hex colors for cosmic atmosphere & UI harmony */
+  theme: {
+    primary: string;
+    secondary: string;
+    glow: string;
+    bgFrom: string;
+    bgTo: string;
+    textAccent: string;
+  };
+  /** Visual casing opacity (1 = solid retro TV, <1 = dissolving into cosmos) */
+  tvOpacity: number;
+}
+
+export const CHANNELS: readonly ChannelDefinition[] = [
+  {
+    id: 1,
+    code: "CH 01",
+    roman: "I",
+    name: "Physical Body",
+    subtitle: "The Outer Form",
+    whisper: "Form, age, shape — the vehicle moving through time.",
+    plainMeaning:
+      "On Channel 1, you look at someone and only see the physical package: tall or short, young or aging, heavy or thin, attractive or plain. It's completely real on this channel — it's just the outermost layer of the costume.",
+    playfulTwist:
+      "Ram Dass compares getting stuck here to confusing yourself with your car. You own a 1974 Dodge van, and when someone asks 'Who are you?' you don't answer 'I'm a Dodge van!' Yet we spend half our lives introducing ourselves as a 47-year-old body.",
+    ramDassQuotes: [
+      "What you see when you look at the other human being is a physical body — man, woman, old, young, fat, thin, pretty, handsome, ugly. It's the plane of standing on the corner watching all the people go by.",
+      "I guess I'm middle-aged — I have a 47-year-old body. It's like I have also a 1974 Dodge van. But you say to me, 'Who are you?' and I don't say, 'I'm a Dodge van.' Why do I choose to identify with this?",
+    ],
+    shellLabel: "Body",
+    inTime: true,
+    theme: {
+      primary: "#e89456",
+      secondary: "#f6c989",
+      glow: "rgba(232, 148, 86, 0.28)",
+      bgFrom: "#120906",
+      bgTo: "#060409",
+      textAccent: "#f6c989",
+    },
+    tvOpacity: 1,
+  },
+  {
+    id: 2,
+    code: "CH 02",
+    roman: "II",
+    name: "Psychology",
+    subtitle: "The Inner Weather",
+    whisper: "Inside the shell: moods, roles, and stories passing through.",
+    plainMeaning:
+      "Flick the dial one notch and the physical body turns into a transparent glass jar. Now you see the shifting inner weather: excitement, pride, curiosity, boredom, love, anxiety, ambition — all passing through.",
+    playfulTwist:
+      "We love picking cool psychological outfits to wear: 'I'm somebody on the path — that's a good one!' or 'I'm kind of wild,' 'I'm responsible,' 'I'm working on myself.' Psychotherapy lives right here on Channel 2, endlessly rearranging the furniture inside the mind.",
+    ramDassQuotes: [
+      "Now you look at another person and what you see is their psychology: 'Oh, you're a manic depressive... oh, you're a happy person, I wish I was happy like you!' And the physical body is merely the carrier of that.",
+      "'I'm somebody on the path' — that's a good one to be. 'I'm a curious person, I'm curious about the future.' 'I'm a responsible person.' Well, 'I'm kind of wild, I'm lazy, I'm working on myself.' These are all just different psychological takes on who one is.",
+    ],
+    shellLabel: "Mind",
+    inTime: true,
+    theme: {
+      primary: "#7b6cff",
+      secondary: "#5eead4",
+      glow: "rgba(123, 108, 255, 0.28)",
+      bgFrom: "#0b091c",
+      bgTo: "#04040a",
+      textAccent: "#b4adff",
+    },
+    tvOpacity: 1,
+  },
+  {
+    id: 3,
+    code: "CH 03",
+    roman: "III",
+    name: "Astral Identity",
+    subtitle: "The Twelve Patterns",
+    whisper: "Beneath personal mood: twelve cosmic archetypes in motion.",
+    plainMeaning:
+      "Turn the dial again and billions of tiny personal quirks condense into big mythic patterns. Instead of endless random moods, you see timeless energetic blueprints — twelve cosmic archetypes cycling through human form.",
+    playfulTwist:
+      "This is the 'Oh, I know you — you're a Libra, I can tell!' channel. It feels wildly cosmic and mysterious compared to everyday small talk, though Ram Dass teases that spiritual seekers can get dazzled by flashy astral costumes too — it's still just a subtler suit of clothes.",
+    ramDassQuotes: [
+      "You flip it again and you say, 'Oh, I know who you are — you're a Libra, I can tell! You're a Sagittarius.' On Channel 3 there's only twelve beings in the universe, and various permutations of them.",
+      "You are now seeing the astral identity of an individual — another matrix of reality, another way of looking at individual differences.",
+    ],
+    shellLabel: "Astral",
+    inTime: true,
+    theme: {
+      primary: "#c084fc",
+      secondary: "#60a5fa",
+      glow: "rgba(192, 132, 252, 0.26)",
+      bgFrom: "#100820",
+      bgTo: "#04050e",
+      textAccent: "#dfc2ff",
+    },
+    tvOpacity: 0.96,
+  },
+  {
+    id: 4,
+    code: "CH 04",
+    roman: "IV",
+    name: "Soul",
+    subtitle: "You in There, I'm in Here",
+    whisper: "Behind all the casings, another quiet being looks back.",
+    plainMeaning:
+      "Look straight through the body, the moods, and the stars into someone's eyes. Suddenly all the noisy outer differences look like wrapping paper around a single quiet traveler — just like you, inside a different costume.",
+    playfulTwist:
+      "It's that sudden double-take of recognition across the room: 'Wait — you're in there?! I'm in here! Far out — how did you get into that one?' Ram Dass jokes you could almost get comfortable stopping right here... except he insists on turning the dial two more times.",
+    ramDassQuotes: [
+      "If you flip the dial inside your own being and look into another person's eyes, what you see is another being looking back at you inside an astral configuration, a personality, in a body. 'You in there, I'm in here — how did you get into that one?'",
+      "You see that all the individual differences are all of the stuff in which this being is encased. You could almost be comfortable with that one — but unfortunately we must flick the dial a few more times!",
+    ],
+    shellLabel: "Soul",
+    inTime: true,
+    theme: {
+      primary: "#fcd38d",
+      secondary: "#f9a8d4",
+      glow: "rgba(252, 211, 141, 0.28)",
+      bgFrom: "#160a1e",
+      bgTo: "#05030a",
+      textAccent: "#fde6b8",
+    },
+    tvOpacity: 0.85,
+  },
+  {
+    id: 5,
+    code: "CH 05",
+    roman: "V",
+    name: "The One",
+    subtitle: "Timeless Awareness",
+    whisper: "No longer two. One awareness looking through every pair of eyes.",
+    plainMeaning:
+      "Turn once more and the wall between 'you' and 'me' dissolves. Across countless shapes, personalities, and faces, there is only one awareness experiencing itself from every angle at once — outside of linear time.",
+    playfulTwist:
+      "Here 'there is only one of us playing in drag.' Ram Dass also warns against what he calls the 'Up-Level' trap: using Channel 5 as an excuse to avoid doing the dishes ('Hey, we're all one, man!'). You live on all channels at once — you just stop mistaking the costume for the actor.",
+    ramDassQuotes: [
+      "What you see when you look into someone else's eyes is yourself looking at yourself looking at yourself. Because on that plane there is only one of it — one awareness in a multiplicity of forms.",
+      "The minute we got up into The One, there is no time anymore. Time is relative. You are going nowhere and you are coming from nowhere — nowhere but where you are now.",
+    ],
+    shellLabel: "One",
+    inTime: false,
+    theme: {
+      primary: "#f8fafc",
+      secondary: "#93c5fd",
+      glow: "rgba(226, 232, 240, 0.26)",
+      bgFrom: "#0b0e20",
+      bgTo: "#03040a",
+      textAccent: "#f1f5f9",
+    },
+    tvOpacity: 0.34,
+  },
+  {
+    id: 6,
+    code: "CH 06",
+    roman: "VI",
+    name: "The Void",
+    subtitle: "Before the Word",
+    whisper: "You disappear, I disappear, and the dial disappears.",
+    plainMeaning:
+      "One final turn — and even the idea of 'oneness' or a viewer watching a screen vanishes into pure, silent potential before vibration, shape, or name. From here, everything gracefully condenses back down into form.",
+    playfulTwist:
+      "Even the TV itself gives up and disappears! And once you've touched the silence, coming back down isn't a mistake — it's the cosmic punchline: 'I am the Void who manifests as the One who becomes the many... wearing a 47-year-old body and driving a '74 Dodge van.'",
+    ramDassQuotes: [
+      "If you allow me to flick the dial just once more — if you haven't given up completely yet — you disappear, and I disappear, and the dial disappears. Before the Word, before the vibratory uniqueness... unspeakable, unknowable, unseeable, inconceivable.",
+      "If we start from the top and go on down into the grosser planes: I am the Void who manifests as the One who becomes the many, who has a unique set of factors to work out through a unique astral, psychological, and physical body.",
+    ],
+    shellLabel: "Void",
+    inTime: false,
+    theme: {
+      primary: "#94a3b8",
+      secondary: "#475569",
+      glow: "rgba(148, 163, 184, 0.08)",
+      bgFrom: "#020206",
+      bgTo: "#010103",
+      textAccent: "#cbd5e1",
+    },
+    tvOpacity: 0,
+  },
+] as const;
+
+export function getChannel(id: ChannelId): ChannelDefinition {
+  return CHANNELS[id - 1];
+}
+
+export const BODY_ECHOES = [
+  "young",
+  "old",
+  "tall",
+  "short",
+  "pretty",
+  "handsome",
+  "middle-aged",
+  "youthful",
+  "wrinkled",
+  "athletic",
+  "slender",
+  "broad-shouldered",
+  "grey-haired",
+  "weathered",
+  "radiant",
+  "strong",
+  "thin",
+  "heavy",
+  "plain",
+  "soft",
+  "man",
+  "woman",
+  "just the vehicle",
+  "passing by",
+] as const;
+
+export interface MindThought {
+  label: string;
+  tone: "warm" | "bright" | "cool";
+}
+
+export const MIND_THOUGHTS: readonly MindThought[] = [
+  { label: "happy", tone: "warm" },
+  { label: "on the path", tone: "bright" },
+  { label: "curious about the future", tone: "bright" },
+  { label: "kind of wild", tone: "warm" },
+  { label: "responsible", tone: "bright" },
+  { label: "elated", tone: "warm" },
+  { label: "working on myself", tone: "bright" },
+  { label: "grateful", tone: "warm" },
+  { label: "in love", tone: "warm" },
+  { label: "lazy", tone: "cool" },
+  { label: "peaceful", tone: "bright" },
+  { label: "manic", tone: "warm" },
+  { label: "hopeful", tone: "warm" },
+  { label: "playful", tone: "warm" },
+  { label: "anxious", tone: "cool" },
+  { label: "lonely", tone: "cool" },
+  { label: "ambitious", tone: "bright" },
+  { label: "afraid", tone: "cool" },
+  { label: "joyful", tone: "warm" },
+  { label: "daydreaming", tone: "bright" },
+] as const;
+
+export const ZODIAC_ARCHETYPES = [
+  { glyph: "♈", name: "Aries", key: "Spark" },
+  { glyph: "♉", name: "Taurus", key: "Root" },
+  { glyph: "♊", name: "Gemini", key: "Mirror" },
+  { glyph: "♋", name: "Cancer", key: "Tide" },
+  { glyph: "♌", name: "Leo", key: "Radiance" },
+  { glyph: "♍", name: "Virgo", key: "Order" },
+  { glyph: "♎", name: "Libra", key: "Balance" },
+  { glyph: "♏", name: "Scorpio", key: "Depth" },
+  { glyph: "♐", name: "Sagittarius", key: "Arrow" },
+  { glyph: "♑", name: "Capricorn", key: "Summit" },
+  { glyph: "♒", name: "Aquarius", key: "Current" },
+  { glyph: "♓", name: "Pisces", key: "Ocean" },
+] as const;
