@@ -177,6 +177,7 @@ export function ChannelCanvas({
     pointerActive: false,
     pointerSpeed: 0,
     selectedZodiac: 6, // Libra (mentioned in Ram Dass lecture)
+    zodiacPinnedUntil: 0,
   });
 
   const pendingSizeRef = useRef<{ w: number; h: number; dpr: number } | null>(null);
@@ -229,7 +230,7 @@ export function ChannelCanvas({
       speed: 0.032 + (i % 3) * 0.015,
       heightScale: 0.48 + (i % 3) * 0.11,
       widthScale: 0.8 + (i % 4) * 0.18,
-      alpha: 0.09 + (i % 3) * 0.04,
+      alpha: 0.18 + (i % 3) * 0.05,
     }));
 
     let rafId = 0;
@@ -373,7 +374,7 @@ export function ChannelCanvas({
       // Time ring around body (Channel 1-4 exist inside time)
       const ringR = 132 * baseScale;
       ctx.save();
-      ctx.strokeStyle = "rgba(246, 201, 137, 0.14)";
+      ctx.strokeStyle = "rgba(246, 201, 137, 0.24)";
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.arc(cx, cy - 8 * baseScale, ringR, 0, Math.PI * 2);
@@ -386,8 +387,8 @@ export function ChannelCanvas({
         const inner = i % 6 === 0 ? ringR - 6 : ringR - 3;
         ctx.strokeStyle =
           Math.abs(a - tickAngle) < 0.3
-            ? "rgba(246, 201, 137, 0.65)"
-            : "rgba(246, 201, 137, 0.18)";
+            ? "rgba(246, 201, 137, 0.85)"
+            : "rgba(246, 201, 137, 0.28)";
         ctx.beginPath();
         ctx.moveTo(cx + Math.cos(a) * inner, cy - 8 * baseScale + Math.sin(a) * inner);
         ctx.lineTo(cx + Math.cos(a) * ringR, cy - 8 * baseScale + Math.sin(a) * ringR);
@@ -403,12 +404,12 @@ export function ChannelCanvas({
         traceBodyPath(ctx, cx, cy, layerScale, morphPhase);
         ctx.strokeStyle =
           layer === 5
-            ? "rgba(246, 201, 137, 0.85)"
-            : `rgba(232, 148, 86, ${(0.14 + layer * 0.08).toFixed(2)})`;
-        ctx.lineWidth = layer === 5 ? 2 : 1.1;
+            ? "rgba(250, 214, 160, 0.96)"
+            : `rgba(232, 148, 86, ${(0.22 + layer * 0.09).toFixed(2)})`;
+        ctx.lineWidth = layer === 5 ? 2.2 : 1.15;
         ctx.stroke();
         if (layer === 5) {
-          ctx.fillStyle = "rgba(232, 148, 86, 0.07)";
+          ctx.fillStyle = "rgba(232, 148, 86, 0.11)";
           ctx.fill();
         }
         ctx.restore();
@@ -423,7 +424,7 @@ export function ChannelCanvas({
         cy - 24 * baseScale,
         36 * baseScale * heartbeat
       );
-      pulseGrad.addColorStop(0, "rgba(246, 201, 137, 0.55)");
+      pulseGrad.addColorStop(0, "rgba(252, 224, 172, 0.72)");
       pulseGrad.addColorStop(1, "rgba(232, 148, 86, 0)");
       ctx.fillStyle = pulseGrad;
       ctx.beginPath();
@@ -444,10 +445,10 @@ export function ChannelCanvas({
         const s = slots[i];
         const idx = Math.floor(t * 0.34 + i * 7) % BODY_ECHOES.length;
         const life = (t * 0.34 + i * 0.25) % 1;
-        const alpha = Math.sin(life * Math.PI) * 0.62;
+        const alpha = Math.sin(life * Math.PI) * 0.84;
         const ex = clamp(cx + s.side * s.dx * baseScale, 54, w - 54);
         const ey = clamp(cy + s.dy * baseScale, 42, h - 56);
-        ctx.fillStyle = `rgba(246, 201, 137, ${alpha.toFixed(2)})`;
+        ctx.fillStyle = `rgba(250, 214, 160, ${alpha.toFixed(2)})`;
         ctx.fillText(BODY_ECHOES[idx], ex, ey);
       }
       ctx.restore();
@@ -476,9 +477,9 @@ export function ChannelCanvas({
       // Translucent physical shell ("the physical body is merely the carrier of that")
       ctx.save();
       traceBodyPath(ctx, cx, cy, baseScale * 1.02, 0.6);
-      ctx.strokeStyle = "rgba(180, 173, 255, 0.22)";
+      ctx.strokeStyle = "rgba(196, 189, 255, 0.38)";
       ctx.setLineDash([4, 6]);
-      ctx.lineWidth = 1.25;
+      ctx.lineWidth = 1.35;
       ctx.stroke();
       ctx.restore();
 
@@ -500,11 +501,11 @@ export function ChannelCanvas({
       );
       weatherGrad.addColorStop(
         0,
-        moodWave > 0.5 ? "rgba(94, 234, 212, 0.24)" : "rgba(123, 108, 255, 0.32)"
+        moodWave > 0.5 ? "rgba(94, 234, 212, 0.34)" : "rgba(123, 108, 255, 0.42)"
       );
       weatherGrad.addColorStop(
         0.55,
-        moodWave > 0.5 ? "rgba(232, 121, 249, 0.14)" : "rgba(56, 189, 248, 0.12)"
+        moodWave > 0.5 ? "rgba(232, 121, 249, 0.2)" : "rgba(56, 189, 248, 0.18)"
       );
       weatherGrad.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = weatherGrad;
@@ -524,10 +525,10 @@ export function ChannelCanvas({
         const bucket = i % 3;
         ctx.fillStyle =
           bucket === 0
-            ? "rgba(251, 191, 36, 0.72)"
+            ? "rgba(251, 191, 36, 0.88)"
             : bucket === 1
-              ? "rgba(94, 234, 212, 0.72)"
-              : "rgba(167, 139, 250, 0.72)";
+              ? "rgba(94, 234, 212, 0.88)"
+              : "rgba(167, 139, 250, 0.88)";
         ctx.beginPath();
         ctx.arc(px, py, mp.size * baseScale, 0, Math.PI * 2);
         ctx.fill();
@@ -536,8 +537,8 @@ export function ChannelCanvas({
       // Brief thought-lightning arcs during anxious peaks or rapid pointer stir
       if (moodWave < 0.45 || stateRef.current.pointerSpeed > 0.35) {
         ctx.save();
-        ctx.strokeStyle = "rgba(192, 132, 252, 0.42)";
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(192, 132, 252, 0.56)";
+        ctx.lineWidth = 1.1;
         for (let b = 0; b < 3; b++) {
           ctx.beginPath();
           let lx = cx + Math.sin(t * 4 + b * 2) * 26 * baseScale;
@@ -561,7 +562,7 @@ export function ChannelCanvas({
         const idx = Math.floor(t * 0.34 + i * 5) % MIND_THOUGHTS.length;
         const item = MIND_THOUGHTS[idx];
         const life = (t * 0.34 + i * 0.25) % 1;
-        const alpha = Math.sin(life * Math.PI) * 0.72;
+        const alpha = Math.sin(life * Math.PI) * 0.9;
         const angle = (i * 1.57 + t * 0.22) % (Math.PI * 2);
         const tx = cx + Math.cos(angle) * (88 + (i % 2) * 24) * baseScale;
         const ty = cy - 34 * baseScale + Math.sin(angle) * 56 * baseScale;
@@ -590,22 +591,27 @@ export function ChannelCanvas({
     ) => {
       if (weight <= 0.01) return;
       const cx = w * 0.5;
-      const cy = h * 0.45;
-      const baseScale = Math.min(w, h) / 410;
-      const outerR = 132 * baseScale;
-      const innerR = 88 * baseScale;
+      const cy = h * 0.41;
+      const baseScale = Math.min(w, h) / 435;
+      const outerR = 122 * baseScale;
+      const innerR = 80 * baseScale;
+      const wheelRot = t * 0.14;
 
       ctx.save();
       ctx.globalAlpha = weight;
 
-      // Determine active archetype: pointer angle if hovering near wheel, else slow cosmic cycle
-      let activeIdx = Math.floor(t * 0.28) % 12;
-      if (stateRef.current.pointerActive) {
+      // Active archetype: pinned on tap/click for 6.5s, hovered on desktop, or cycles gently
+      const isPinned = t < stateRef.current.zodiacPinnedUntil;
+      let activeIdx = isPinned
+        ? stateRef.current.selectedZodiac
+        : Math.floor(t * 0.28) % 12;
+
+      if (!isPinned && stateRef.current.pointerActive) {
         const dx = stateRef.current.pointerX * w - cx;
         const dy = stateRef.current.pointerY * h - cy;
         const dist = Math.hypot(dx, dy);
-        if (dist > 36 * baseScale) {
-          const rawAngle = Math.atan2(dy, dx) - t * 0.09 + Math.PI / 2;
+        if (dist > 34 * baseScale && dist < outerR + 34 * baseScale) {
+          const rawAngle = Math.atan2(dy, dx) - wheelRot + Math.PI / 2;
           const norm = ((rawAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
           activeIdx = Math.floor((norm / (Math.PI * 2)) * 12) % 12;
           stateRef.current.selectedZodiac = activeIdx;
@@ -613,19 +619,18 @@ export function ChannelCanvas({
       }
 
       // Sacred outer rings
-      ctx.strokeStyle = "rgba(192, 132, 252, 0.25)";
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = "rgba(192, 132, 252, 0.42)";
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.strokeStyle = "rgba(96, 165, 250, 0.2)";
+      ctx.strokeStyle = "rgba(96, 165, 250, 0.34)";
       ctx.beginPath();
       ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
       ctx.stroke();
 
-      // 12 Astral Houses & Rays
-      const wheelRot = t * 0.09;
+      // 12 Astral Houses & Rays (keeps breathing and orbiting even when one sign is selected)
       const starNodes: { x: number; y: number }[] = [];
 
       for (let i = 0; i < 12; i++) {
@@ -636,36 +641,38 @@ export function ChannelCanvas({
 
         // Spoke line
         ctx.strokeStyle = isActive
-          ? "rgba(252, 211, 77, 0.58)"
-          : "rgba(192, 132, 252, 0.14)";
-        ctx.lineWidth = isActive ? 1.5 : 0.8;
+          ? "rgba(253, 224, 71, 0.8)"
+          : "rgba(192, 132, 252, 0.24)";
+        ctx.lineWidth = isActive ? 1.7 : 0.9;
         ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(a) * 32 * baseScale, cy + Math.sin(a) * 32 * baseScale);
+        ctx.moveTo(cx + Math.cos(a) * 26 * baseScale, cy + Math.sin(a) * 26 * baseScale);
         ctx.lineTo(cx + Math.cos(a) * outerR, cy + Math.sin(a) * outerR);
         ctx.stroke();
 
         // Archetype glyph node
-        ctx.fillStyle = isActive ? "#fde68a" : "rgba(216, 180, 254, 0.58)";
+        ctx.fillStyle = isActive ? "#fef08a" : "rgba(233, 213, 255, 0.82)";
         ctx.font = `${isActive ? 600 : 400} ${Math.round(
-          (isActive ? 18 : 13) * baseScale
+          (isActive ? 19 : 13.5) * baseScale
         )}px serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(ZODIAC_ARCHETYPES[i].glyph, nx, ny);
 
         if (isActive) {
-          const halo = ctx.createRadialGradient(nx, ny, 1, nx, ny, 22 * baseScale);
-          halo.addColorStop(0, "rgba(252, 211, 77, 0.45)");
+          const pulseR = (22 + Math.sin(t * 2.4) * 3) * baseScale;
+          const halo = ctx.createRadialGradient(nx, ny, 1, nx, ny, pulseR);
+          halo.addColorStop(0, "rgba(253, 224, 71, 0.58)");
           halo.addColorStop(1, "rgba(252, 211, 77, 0)");
           ctx.fillStyle = halo;
           ctx.beginPath();
-          ctx.arc(nx, ny, 22 * baseScale, 0, Math.PI * 2);
+          ctx.arc(nx, ny, pulseR, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // Inner constellation vertex permuted by activeIdx
+        // Inner constellation vertex permuted by activeIdx + live cosmic breath
+        const breathe = Math.sin(t * 1.35 + i * 0.65) * 4.5 * baseScale;
         const permRadius =
-          (34 + ((i * (activeIdx + 3)) % 5) * 9) * baseScale;
+          (30 + ((i * (activeIdx + 3)) % 5) * 8) * baseScale + breathe;
         starNodes.push({
           x: cx + Math.cos(a + activeIdx * 0.12) * permRadius,
           y: cy + Math.sin(a + activeIdx * 0.12) * permRadius,
@@ -673,8 +680,8 @@ export function ChannelCanvas({
       }
 
       // Connect constellation lattice inside the figure
-      ctx.strokeStyle = "rgba(147, 197, 253, 0.55)";
-      ctx.lineWidth = 1.1;
+      ctx.strokeStyle = "rgba(147, 197, 253, 0.78)";
+      ctx.lineWidth = 1.25;
       ctx.beginPath();
       for (let i = 0; i < 12; i++) {
         const p1 = starNodes[i];
@@ -684,22 +691,35 @@ export function ChannelCanvas({
       }
       ctx.stroke();
 
-      for (const node of starNodes) {
-        ctx.fillStyle = "#e0f2fe";
+      for (let i = 0; i < starNodes.length; i++) {
+        const node = starNodes[i];
+        const twinkle = 0.8 + 0.2 * Math.sin(t * 2.1 + i);
+        ctx.fillStyle = `rgba(224, 242, 254, ${twinkle.toFixed(2)})`;
         ctx.beginPath();
-        ctx.arc(node.x, node.y, 2.2 * baseScale, 0, Math.PI * 2);
+        ctx.arc(node.x, node.y, 2.5 * baseScale, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Active archetype label softly below wheel
+      // Active archetype pattern readout (name, key, and plain essence)
       const active = ZODIAC_ARCHETYPES[activeIdx];
-      ctx.font = `400 ${Math.max(10, Math.round(11 * baseScale))}px monospace`;
-      ctx.fillStyle = "rgba(253, 230, 138, 0.72)";
+      const titleSize = Math.max(10, Math.round(11.5 * baseScale));
+      const essenceSize = Math.max(10, Math.round(11 * baseScale));
+
       ctx.textAlign = "center";
+      ctx.font = `600 ${titleSize}px monospace`;
+      ctx.fillStyle = "rgba(254, 240, 138, 0.96)";
       ctx.fillText(
-        `${active.name.toLowerCase()} · ${active.key.toLowerCase()}`,
+        `${active.glyph} ${active.name.toUpperCase()} · ${active.key.toUpperCase()} (${activeIdx + 1}/12)`,
         cx,
-        cy + outerR + 20 * baseScale
+        cy + outerR + 17 * baseScale
+      );
+
+      ctx.font = `italic ${essenceSize}px Georgia, serif`;
+      ctx.fillStyle = "rgba(241, 245, 249, 0.88)";
+      ctx.fillText(
+        active.essence,
+        cx,
+        cy + outerR + 33 * baseScale
       );
 
       ctx.restore();
@@ -729,13 +749,13 @@ export function ChannelCanvas({
       // Nested translucent casings receding outward (body, mind, astral)
       const shellRadii = [145, 118, 92];
       const shellColors = [
-        "rgba(232, 148, 86, 0.13)",
-        "rgba(123, 108, 255, 0.16)",
-        "rgba(192, 132, 252, 0.2)",
+        "rgba(232, 148, 86, 0.26)",
+        "rgba(123, 108, 255, 0.3)",
+        "rgba(192, 132, 252, 0.36)",
       ];
       shellRadii.forEach((r, idx) => {
         ctx.strokeStyle = shellColors[idx];
-        ctx.lineWidth = 1;
+        ctx.lineWidth = 1.15;
         ctx.beginPath();
         ctx.arc(cx, cy, r * baseScale, 0, Math.PI * 2);
         ctx.stroke();
@@ -751,9 +771,9 @@ export function ChannelCanvas({
         cy,
         88 * baseScale * breathe
       );
-      soulAura.addColorStop(0, "rgba(255, 247, 230, 0.48)");
-      soulAura.addColorStop(0.45, "rgba(252, 211, 141, 0.2)");
-      soulAura.addColorStop(0.8, "rgba(249, 168, 212, 0.08)");
+      soulAura.addColorStop(0, "rgba(255, 249, 235, 0.62)");
+      soulAura.addColorStop(0.45, "rgba(252, 211, 141, 0.28)");
+      soulAura.addColorStop(0.8, "rgba(249, 168, 212, 0.12)");
       soulAura.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = soulAura;
       ctx.beginPath();
@@ -773,8 +793,8 @@ export function ChannelCanvas({
 
         // Almond eye contour
         ctx.save();
-        ctx.strokeStyle = "rgba(254, 243, 199, 0.85)";
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = "rgba(254, 249, 224, 0.96)";
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.moveTo(ex - ew, ey);
         ctx.quadraticCurveTo(ex, ey - eh * 1.45, ex + ew, ey);
@@ -787,7 +807,7 @@ export function ChannelCanvas({
         const irisGrad = ctx.createRadialGradient(ix, iy, 1, ix, iy, 9.5 * baseScale);
         irisGrad.addColorStop(0, "#ffffff");
         irisGrad.addColorStop(0.45, "#fde68a");
-        irisGrad.addColorStop(1, "rgba(249, 168, 212, 0.15)");
+        irisGrad.addColorStop(1, "rgba(249, 168, 212, 0.22)");
         ctx.fillStyle = irisGrad;
         ctx.beginPath();
         ctx.arc(ix, iy, 9 * baseScale, 0, Math.PI * 2);
@@ -799,7 +819,7 @@ export function ChannelCanvas({
         ctx.arc(ix, iy, 3.6 * baseScale, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = "rgba(255,255,255,0.95)";
+        ctx.fillStyle = "rgba(255,255,255,0.98)";
         ctx.beginPath();
         ctx.arc(ix + 1.4 * baseScale, iy - 1.4 * baseScale, 1.3 * baseScale, 0, Math.PI * 2);
         ctx.fill();
@@ -808,14 +828,14 @@ export function ChannelCanvas({
 
       // Subtle second mirrored soul-spark ("you in there, I'm in here")
       const echoY = cy + 62 * baseScale;
-      ctx.strokeStyle = "rgba(249, 168, 212, 0.38)";
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = "rgba(249, 168, 212, 0.56)";
+      ctx.lineWidth = 1.1;
       ctx.beginPath();
       ctx.moveTo(cx, cy + 20 * baseScale);
       ctx.lineTo(cx, echoY - 10 * baseScale);
       ctx.stroke();
 
-      ctx.fillStyle = "rgba(254, 243, 199, 0.65)";
+      ctx.fillStyle = "rgba(254, 243, 199, 0.85)";
       ctx.beginPath();
       ctx.arc(cx, echoY, 4.5 * baseScale * breathe, 0, Math.PI * 2);
       ctx.fill();
@@ -1092,7 +1112,11 @@ export function ChannelCanvas({
     };
   }, []);
 
-  const updatePointer = (clientX: number, clientY: number) => {
+  const updatePointer = (
+    clientX: number,
+    clientY: number,
+    markActive: boolean
+  ) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -1105,7 +1129,7 @@ export function ChannelCanvas({
 
     stateRef.current.pointerX = nx;
     stateRef.current.pointerY = ny;
-    stateRef.current.pointerActive = true;
+    stateRef.current.pointerActive = markActive;
     stateRef.current.pointerSpeed = clamp(
       stateRef.current.pointerSpeed + Math.hypot(dx, dy) * 8,
       0,
@@ -1114,11 +1138,40 @@ export function ChannelCanvas({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    updatePointer(e.clientX, e.clientY);
+    const isTouch = e.pointerType === "touch";
+    updatePointer(e.clientX, e.clientY, !isTouch);
+
+    const nowSec = performance.now() / 1000;
+    const canvas = canvasRef.current;
+    if (canvas && Math.round(stateRef.current.targetChannel) === 3) {
+      const rect = canvas.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+      const cx = w * 0.5;
+      const cy = h * 0.41;
+      const baseScale = Math.min(w, h) / 435;
+      const dx = e.clientX - rect.left - cx;
+      const dy = e.clientY - rect.top - cy;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > 34 * baseScale) {
+        const wheelRot = nowSec * 0.14;
+        const rawAngle = Math.atan2(dy, dx) - wheelRot + Math.PI / 2;
+        const norm = ((rawAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        stateRef.current.selectedZodiac =
+          Math.floor((norm / (Math.PI * 2)) * 12) % 12;
+      } else {
+        // Clicking the inner constellation dot cycles cleanly to the next archetype
+        stateRef.current.selectedZodiac =
+          (stateRef.current.selectedZodiac + 1) % 12;
+      }
+      stateRef.current.zodiacPinnedUntil = nowSec + 6.5;
+    }
+
     ripplesRef.current.push({
       x: stateRef.current.pointerX,
       y: stateRef.current.pointerY,
-      bornAt: performance.now() / 1000,
+      bornAt: nowSec,
       strength: 1,
     });
     onCanvasTap?.();
@@ -1127,7 +1180,17 @@ export function ChannelCanvas({
   return (
     <canvas
       ref={canvasRef}
-      onPointerMove={(e) => updatePointer(e.clientX, e.clientY)}
+      onPointerMove={(e) =>
+        updatePointer(e.clientX, e.clientY, e.pointerType !== "touch")
+      }
+      onPointerUp={(e) => {
+        if (e.pointerType === "touch") {
+          stateRef.current.pointerActive = false;
+        }
+      }}
+      onPointerCancel={() => {
+        stateRef.current.pointerActive = false;
+      }}
       onPointerLeave={() => {
         stateRef.current.pointerActive = false;
       }}

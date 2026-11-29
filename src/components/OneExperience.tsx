@@ -1,6 +1,13 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { useSearchParams } from "next/navigation";
 import { CHANNELS, type ChannelId } from "@/data/channels";
 import type { CustomAudioMap } from "@/lib/audioManifest";
 import { OneSoundEngine } from "@/lib/soundEngine";
@@ -9,9 +16,38 @@ import { EssenceDrawer } from "@/components/EssenceDrawer";
 
 interface OneExperienceProps {
   customAudioMap: CustomAudioMap;
+  fieldGuide?: React.ReactNode;
 }
 
-export function OneExperience({ customAudioMap }: OneExperienceProps) {
+function ChannelQuerySync() {
+  const searchParams = useSearchParams();
+  const chParam = searchParams.get("ch");
+
+  useEffect(() => {
+    const parsed = Number(chParam);
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 6) return;
+
+    // Defer via microtask so parent mount effects (listener + sound engine) attach first.
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        window.dispatchEvent(
+          new CustomEvent<ChannelId>("one:tune", { detail: parsed as ChannelId })
+        );
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [chParam]);
+
+  return null;
+}
+
+export function OneExperience({
+  customAudioMap,
+  fieldGuide,
+}: OneExperienceProps) {
   const [powered, setPowered] = useState(false);
   const [channel, setChannel] = useState<ChannelId>(1);
   const [flickToken, setFlickToken] = useState(0);
@@ -137,68 +173,110 @@ export function OneExperience({ customAudioMap }: OneExperienceProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [powered, channel, handleSelectChannel, handleTogglePower, handleToggleMute]);
 
+  // Listen for external tune requests (e.g. Field Guide buttons or /?ch=N deep-links)
+  useEffect(() => {
+    const onTune = (event: Event) => {
+      const custom = event as CustomEvent<ChannelId>;
+      const target = custom.detail;
+      if (target >= 1 && target <= 6) {
+        handleSelectChannel(target);
+      }
+    };
+
+    window.addEventListener("one:tune", onTune);
+    return () => window.removeEventListener("one:tune", onTune);
+  }, [handleSelectChannel]);
+
   const activeDef = CHANNELS[channel - 1];
   const isVoid = powered && channel === 6;
 
   return (
     <main
-      className="relative flex min-h-dvh w-full flex-col justify-between overflow-hidden bg-[#04040a] text-stone-100 transition-colors duration-1000"
+      className="relative flex w-full flex-col overflow-x-hidden bg-[#04040a] text-stone-100 transition-colors duration-1000"
       style={{
         backgroundColor: isVoid ? "#010104" : "#05050b",
       }}
     >
-      {/* Top Minimal Sanctuary Header ("one") — fades away completely in Channel 6 */}
-      <header
-        className={`relative z-30 flex w-full items-center justify-between px-4 py-2.5 transition-all duration-1000 sm:px-8 sm:py-5 ${
-          isVoid ? "pointer-events-none opacity-0" : "opacity-100"
-        }`}
+      <Suspense fallback={null}>
+        <ChannelQuerySync />
+      </Suspense>
+
+      <div
+        id="dial-stage"
+        className="relative flex min-h-dvh w-full flex-col justify-between"
       >
-        <div className="flex items-baseline gap-3">
-          <span className="font-serif text-2xl font-normal tracking-[0.2em] text-stone-100 lowercase sm:text-3xl">
-            one
-          </span>
-          <span className="hidden font-mono text-[10px] tracking-[0.22em] text-stone-500 uppercase sm:inline">
-            01 · The Dial
-          </span>
+        {/* Top Minimal Sanctuary Header ("one") — fades away completely in Channel 6 */}
+        <header
+          className={`relative z-30 flex w-full items-center justify-between px-4 py-2 transition-all duration-1000 sm:px-8 sm:py-5 ${
+            isVoid ? "pointer-events-none opacity-0" : "opacity-100"
+          }`}
+        >
+          <div className="flex items-baseline gap-2.5 sm:gap-3">
+            <span className="font-serif text-2xl font-normal tracking-[0.2em] text-stone-100 lowercase sm:text-3xl">
+              one
+            </span>
+            <span className="font-mono text-[9px] tracking-[0.18em] text-stone-500 uppercase sm:text-[10px] sm:tracking-[0.22em]">
+              The Dial · Ram Dass
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleToggleMute}
+              className="cursor-pointer rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-[10px] tracking-wider text-stone-300 backdrop-blur-sm transition hover:border-white/25 hover:text-white sm:text-[11px]"
+            >
+              {muted ? "Sound: Off" : "Sound: On"}
+            </button>
+          </div>
+        </header>
+
+        {/* Center Stage: The Retro-Cosmic Television */}
+        <section className="pointer-events-none relative z-20 flex flex-1 flex-col items-center justify-center py-1 sm:py-2">
+          <RetroTV
+            powered={powered}
+            channel={channel}
+            flickToken={flickToken}
+            onTogglePower={handleTogglePower}
+            onSelectChannel={handleSelectChannel}
+            onOpenEssence={() => setEssenceOpen(true)}
+          />
+        </section>
+
+        {/* Quiet Footer Cue (fades in Void) */}
+        <footer
+          className={`relative z-30 flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-3 text-center transition-opacity duration-1000 sm:px-6 sm:py-4 ${
+            isVoid ? "pointer-events-none opacity-0" : "opacity-100"
+          }`}
+        >
+          <p className="font-mono text-[10px] tracking-[0.16em] text-stone-500 uppercase sm:tracking-[0.2em]">
+            {powered
+              ? `${activeDef.subtitle} · turn dial or tap ? Meaning`
+              : "6 layers of awareness · tap a channel or turn on"}
+          </p>
+          {fieldGuide && (
+            <a
+              href="#channels-guide"
+              className="font-mono text-[10px] tracking-[0.16em] text-stone-400 underline-offset-4 transition hover:text-stone-200 hover:underline uppercase"
+            >
+              Read guide ↓
+            </a>
+          )}
+        </footer>
+      </div>
+
+      {/* Crawlable Below-the-Fold Field Guide (hidden only during Channel 6 Void stillness) */}
+      {fieldGuide && (
+        <div
+          className={
+            isVoid
+              ? "pointer-events-none max-h-0 overflow-hidden opacity-0"
+              : "opacity-100 transition-opacity duration-700"
+          }
+        >
+          {fieldGuide}
         </div>
-
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={handleToggleMute}
-            className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-[11px] tracking-wider text-stone-300 backdrop-blur-sm transition hover:border-white/25 hover:text-white"
-          >
-            {muted ? "Sound: Off" : "Sound: On"}
-          </button>
-        </div>
-      </header>
-
-      {/* Center Stage: The Retro-Cosmic Television */}
-      <section className="pointer-events-none relative z-20 flex flex-1 flex-col items-center justify-center py-2">
-        <RetroTV
-          powered={powered}
-          channel={channel}
-          flickToken={flickToken}
-          muted={muted}
-          onTogglePower={handleTogglePower}
-          onSelectChannel={handleSelectChannel}
-          onToggleMute={handleToggleMute}
-          onOpenEssence={() => setEssenceOpen(true)}
-        />
-      </section>
-
-      {/* Quiet Footer Cue (fades in Void) */}
-      <footer
-        className={`relative z-30 flex w-full items-center justify-center px-6 py-4 text-center transition-opacity duration-1000 ${
-          isVoid ? "pointer-events-none opacity-0" : "opacity-100"
-        }`}
-      >
-        <p className="font-mono text-[10px] tracking-[0.2em] text-stone-500 uppercase">
-          {powered
-            ? `${activeDef.subtitle} · turn dial or tap ? to explore this layer`
-            : "turn on the set · flick through six layers of identity"}
-        </p>
-      </footer>
+      )}
 
       {/* Channel 6 (The Void): Auto-hiding whisper-quiet controls so nothing breaks gazing into stillness */}
       {isVoid && (

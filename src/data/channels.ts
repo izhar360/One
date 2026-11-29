@@ -2,10 +2,14 @@ export type ChannelId = 1 | 2 | 3 | 4 | 5 | 6;
 
 export interface ChannelDefinition {
   id: ChannelId;
+  slug: string;
   code: string;
   roman: string;
   name: string;
   subtitle: string;
+  seoTitle: string;
+  seoDescription: string;
+  keywords: readonly string[];
   whisper: string;
   plainMeaning: string;
   playfulTwist: string;
@@ -28,10 +32,20 @@ export interface ChannelDefinition {
 export const CHANNELS: readonly ChannelDefinition[] = [
   {
     id: 1,
+    slug: "physical-body",
     code: "CH 01",
     roman: "I",
     name: "Physical Body",
     subtitle: "The Outer Form",
+    seoTitle: "Channel I: Physical Body — The Outer Form (Ram Dass)",
+    seoDescription:
+      "Explore Channel 1 of Ram Dass’s Channels of Consciousness: seeing the physical body as a vehicle moving through time, and the playful 1974 Dodge van analogy.",
+    keywords: [
+      "Ram Dass physical body channel 1",
+      "1974 Dodge van Ram Dass",
+      "Channels of Consciousness",
+      "outer form awareness",
+    ],
     whisper: "Form, age, shape — the vehicle moving through time.",
     plainMeaning:
       "On Channel 1, you look at someone and only see the physical package: tall or short, young or aging, heavy or thin, attractive or plain. It's completely real on this channel — it's just the outermost layer of the costume.",
@@ -55,10 +69,20 @@ export const CHANNELS: readonly ChannelDefinition[] = [
   },
   {
     id: 2,
+    slug: "psychology",
     code: "CH 02",
     roman: "II",
     name: "Psychology",
     subtitle: "The Inner Weather",
+    seoTitle: "Channel II: Psychology — The Inner Weather (Ram Dass)",
+    seoDescription:
+      "Explore Channel 2 of Ram Dass’s Channels of Consciousness: seeing beyond outer appearance into shifting moods, personality roles, and stories of the mind.",
+    keywords: [
+      "Ram Dass psychology channel 2",
+      "inner weather Ram Dass",
+      "Channels of Consciousness",
+      "somebody on the path Ram Dass",
+    ],
     whisper: "Inside the shell: moods, roles, and stories passing through.",
     plainMeaning:
       "Flick the dial one notch and the physical body turns into a transparent glass jar. Now you see the shifting inner weather: excitement, pride, curiosity, boredom, love, anxiety, ambition — all passing through.",
@@ -82,11 +106,21 @@ export const CHANNELS: readonly ChannelDefinition[] = [
   },
   {
     id: 3,
+    slug: "astral-identity",
     code: "CH 03",
     roman: "III",
     name: "Astral Identity",
     subtitle: "The Twelve Patterns",
-    whisper: "Beneath personal mood: twelve cosmic archetypes in motion.",
+    seoTitle: "Channel III: Astral Identity — The Twelve Patterns (Ram Dass)",
+    seoDescription:
+      "Explore Channel 3 of Ram Dass’s Channels of Consciousness: how personal quirks condense into twelve cosmic archetypes and astral blueprints.",
+    keywords: [
+      "Ram Dass astral identity channel 3",
+      "twelve beings in the universe Ram Dass",
+      "Channels of Consciousness",
+      "cosmic archetypes",
+    ],
+    whisper: "Beneath personal mood: twelve cosmic archetypes — tap any sign.",
     plainMeaning:
       "Turn the dial again and billions of tiny personal quirks condense into big mythic patterns. Instead of endless random moods, you see timeless energetic blueprints — twelve cosmic archetypes cycling through human form.",
     playfulTwist:
@@ -109,10 +143,20 @@ export const CHANNELS: readonly ChannelDefinition[] = [
   },
   {
     id: 4,
+    slug: "soul",
     code: "CH 04",
     roman: "IV",
     name: "Soul",
     subtitle: "You in There, I'm in Here",
+    seoTitle: "Channel IV: Soul — You in There, I'm in Here (Ram Dass)",
+    seoDescription:
+      "Explore Channel 4 of Ram Dass’s Channels of Consciousness: looking past body, mood, and stars to recognize the quiet soul looking back.",
+    keywords: [
+      "Ram Dass soul channel 4",
+      "you in there I'm in here Ram Dass",
+      "Channels of Consciousness",
+      "soul recognition",
+    ],
     whisper: "Behind all the casings, another quiet being looks back.",
     plainMeaning:
       "Look straight through the body, the moods, and the stars into someone's eyes. Suddenly all the noisy outer differences look like wrapping paper around a single quiet traveler — just like you, inside a different costume.",
@@ -136,10 +180,20 @@ export const CHANNELS: readonly ChannelDefinition[] = [
   },
   {
     id: 5,
+    slug: "the-one",
     code: "CH 05",
     roman: "V",
     name: "The One",
     subtitle: "Timeless Awareness",
+    seoTitle: "Channel V: The One — Timeless Awareness (Ram Dass)",
+    seoDescription:
+      "Explore Channel 5 of Ram Dass’s Channels of Consciousness: nondual awareness beyond time, yourself looking at yourself, and avoiding the Up-Level trap.",
+    keywords: [
+      "Ram Dass The One channel 5",
+      "nonduality Ram Dass",
+      "up-level trap Ram Dass",
+      "timeless awareness",
+    ],
     whisper: "No longer two. One awareness looking through every pair of eyes.",
     plainMeaning:
       "Turn once more and the wall between 'you' and 'me' dissolves. Across countless shapes, personalities, and faces, there is only one awareness experiencing itself from every angle at once — outside of linear time.",
@@ -163,10 +217,20 @@ export const CHANNELS: readonly ChannelDefinition[] = [
   },
   {
     id: 6,
+    slug: "the-void",
     code: "CH 06",
     roman: "VI",
     name: "The Void",
     subtitle: "Before the Word",
+    seoTitle: "Channel VI: The Void — Before the Word (Ram Dass)",
+    seoDescription:
+      "Explore Channel 6 of Ram Dass’s Channels of Consciousness: pure silent potential before vibration or form, and gracefully returning down through the dial.",
+    keywords: [
+      "Ram Dass The Void channel 6",
+      "before the word Ram Dass",
+      "Channels of Consciousness",
+      "stillness nonduality",
+    ],
     whisper: "You disappear, I disappear, and the dial disappears.",
     plainMeaning:
       "One final turn — and even the idea of 'oneness' or a viewer watching a screen vanishes into pure, silent potential before vibration, shape, or name. From here, everything gracefully condenses back down into form.",
@@ -193,6 +257,43 @@ export const CHANNELS: readonly ChannelDefinition[] = [
 export function getChannel(id: ChannelId): ChannelDefinition {
   return CHANNELS[id - 1];
 }
+
+export function getChannelBySlug(slug: string): ChannelDefinition | undefined {
+  return CHANNELS.find((ch) => ch.slug === slug);
+}
+
+export interface ChannelFaq {
+  question: string;
+  answer: string;
+}
+
+export const CHANNEL_FAQS: readonly ChannelFaq[] = [
+  {
+    question: "What are Ram Dass's six channels of consciousness?",
+    answer:
+      "In his classic Channels of Consciousness talk, Ram Dass uses a television dial metaphor for how we perceive ourselves and others across six simultaneous layers: Channel 1 (Physical Body), Channel 2 (Psychology), Channel 3 (Astral Identity), Channel 4 (Soul), Channel 5 (The One), and Channel 6 (The Void).",
+  },
+  {
+    question: "What does Ram Dass mean by the 1974 Dodge van on Channel 1?",
+    answer:
+      "Ram Dass compares identifying solely with your aging physical body to introducing yourself as your car. You drive a body through time the way you drive a van, yet the awareness experiencing it is not merely the vehicle.",
+  },
+  {
+    question: "What happens on Channel 4 (Soul) and Channel 5 (The One)?",
+    answer:
+      "On Channel 4, outer differences drop away into mutual recognition between two quiet beings ('you in there, I'm in here'). Turning once more to Channel 5 dissolves even the boundary between two viewers into timeless nondual awareness: one consciousness looking through every pair of eyes.",
+  },
+  {
+    question: "What is the 'Up-Level' trap Ram Dass warns about?",
+    answer:
+      "The Up-Level trap is using spiritual oneness on Channel 5 as an excuse to ignore everyday responsibilities on Channels 1 and 2. Ram Dass reminds listeners that we live on all channels at once — awakening means enjoying the costume without mistaking it for who you truly are.",
+  },
+  {
+    question: "How do I use this interactive Ram Dass dial experience?",
+    answer:
+      "Turn the retro television on, then drag the rotary dial, click channels 1 through 6, swipe on mobile, or press keys 1–6 and ? (Meaning) to explore generative visuals, ambient Web Audio soundscapes, and curated passages for each layer of awareness.",
+  },
+] as const;
 
 export const BODY_ECHOES = [
   "young",
@@ -249,17 +350,24 @@ export const MIND_THOUGHTS: readonly MindThought[] = [
   { label: "daydreaming", tone: "bright" },
 ] as const;
 
-export const ZODIAC_ARCHETYPES = [
-  { glyph: "♈", name: "Aries", key: "Spark" },
-  { glyph: "♉", name: "Taurus", key: "Root" },
-  { glyph: "♊", name: "Gemini", key: "Mirror" },
-  { glyph: "♋", name: "Cancer", key: "Tide" },
-  { glyph: "♌", name: "Leo", key: "Radiance" },
-  { glyph: "♍", name: "Virgo", key: "Order" },
-  { glyph: "♎", name: "Libra", key: "Balance" },
-  { glyph: "♏", name: "Scorpio", key: "Depth" },
-  { glyph: "♐", name: "Sagittarius", key: "Arrow" },
-  { glyph: "♑", name: "Capricorn", key: "Summit" },
-  { glyph: "♒", name: "Aquarius", key: "Current" },
-  { glyph: "♓", name: "Pisces", key: "Ocean" },
+export interface ZodiacArchetype {
+  glyph: string;
+  name: string;
+  key: string;
+  essence: string;
+}
+
+export const ZODIAC_ARCHETYPES: readonly ZodiacArchetype[] = [
+  { glyph: "♈", name: "Aries", key: "Spark", essence: "Raw impulse entering form" },
+  { glyph: "♉", name: "Taurus", key: "Root", essence: "Steady earth and tactile presence" },
+  { glyph: "♊", name: "Gemini", key: "Mirror", essence: "Curious mind weaving two poles" },
+  { glyph: "♋", name: "Cancer", key: "Tide", essence: "Protective feeling and inner home" },
+  { glyph: "♌", name: "Leo", key: "Radiance", essence: "Heart-fire stepping into light" },
+  { glyph: "♍", name: "Virgo", key: "Order", essence: "Pattern, discernment, and care" },
+  { glyph: "♎", name: "Libra", key: "Balance", essence: "Harmony mirrored in another" },
+  { glyph: "♏", name: "Scorpio", key: "Depth", essence: "Transformation beneath the surface" },
+  { glyph: "♐", name: "Sagittarius", key: "Arrow", essence: "Aiming past the known horizon" },
+  { glyph: "♑", name: "Capricorn", key: "Summit", essence: "Patient structure shaped by time" },
+  { glyph: "♒", name: "Aquarius", key: "Current", essence: "Shared signal across the whole" },
+  { glyph: "♓", name: "Pisces", key: "Ocean", essence: "Boundaries softening back to sea" },
 ] as const;

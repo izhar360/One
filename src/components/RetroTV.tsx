@@ -9,27 +9,73 @@ interface RetroTVProps {
   powered: boolean;
   channel: ChannelId;
   flickToken: number;
-  muted: boolean;
   onTogglePower: () => void;
   onSelectChannel: (ch: ChannelId) => void;
-  onToggleMute: () => void;
   onOpenEssence: () => void;
+}
+
+function PowerButton({
+  powered,
+  onClick,
+  size = "md",
+}: {
+  powered: boolean;
+  onClick: () => void;
+  size?: "sm" | "md";
+}) {
+  const dim = size === "sm" ? "h-9 w-9" : "h-10 w-10";
+  const ledColor = powered ? "#4ade80" : "#f59e0b";
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={powered ? "Turn TV off" : "Turn TV on"}
+      aria-pressed={powered}
+      title={powered ? "Turn TV off" : "Turn TV on"}
+      className={`group relative flex ${dim} shrink-0 cursor-pointer items-center justify-center rounded-full border border-amber-200/20 bg-black/55 text-stone-300 shadow-[inset_0_1px_1px_rgba(255,235,205,0.14),0_4px_12px_rgba(0,0,0,0.6)] transition hover:border-amber-200/40 hover:text-white active:scale-95`}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="h-4 w-4 transition-colors duration-300"
+        style={{
+          color: powered ? "#e7e5e4" : "#d6b892",
+          filter: powered ? `drop-shadow(0 0 6px ${ledColor})` : "none",
+        }}
+        aria-hidden="true"
+      >
+        <path d="M12 3v8" />
+        <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+      </svg>
+      <span
+        aria-hidden="true"
+        className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full border border-black/80 transition-all duration-300"
+        style={{
+          backgroundColor: ledColor,
+          boxShadow: `0 0 8px ${ledColor}`,
+        }}
+      />
+    </button>
+  );
 }
 
 export function RetroTV({
   powered,
   channel,
   flickToken,
-  muted,
   onTogglePower,
   onSelectChannel,
-  onToggleMute,
   onOpenEssence,
 }: RetroTVProps) {
   const def = CHANNELS[channel - 1];
   const isVoid = powered && channel === 6;
   const isOne = powered && channel === 5;
-  const swipeStartX = useRef<number | null>(null);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const crtGlassRef = useRef<HTMLDivElement | null>(null);
 
   const [crtMetrics, setCrtMetrics] = useState<{
@@ -66,15 +112,20 @@ export function RetroTV({
 
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     if (e.touches.length === 1) {
-      swipeStartX.current = e.touches[0].clientX;
+      swipeStartRef.current = {
+        x: e.touches[0].clientX,
+        y: e.touches[0].clientY,
+      };
     }
   };
 
   const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (!powered || swipeStartX.current === null) return;
-    const dx = e.changedTouches[0].clientX - swipeStartX.current;
-    swipeStartX.current = null;
-    if (Math.abs(dx) < 48) return;
+    if (!powered || swipeStartRef.current === null) return;
+    const dx = e.changedTouches[0].clientX - swipeStartRef.current.x;
+    const dy = e.changedTouches[0].clientY - swipeStartRef.current.y;
+    swipeStartRef.current = null;
+    // Ignore diagonal/vertical page scrolls so scrolling down to the guide doesn't flip channels
+    if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
     if (dx < 0 && channel < 6) {
       onSelectChannel((channel + 1) as ChannelId);
     } else if (dx > 0 && channel > 1) {
@@ -158,7 +209,7 @@ export function RetroTV({
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
             onClick={!powered ? onTogglePower : undefined}
-            className={`relative h-[53dvh] min-h-[340px] max-h-[520px] w-full overflow-hidden rounded-[20px] border-2 transition-all duration-1000 md:h-auto md:min-h-0 md:max-h-none md:aspect-[16/11] md:rounded-[26px] ${
+            className={`relative h-[44dvh] min-h-[260px] max-h-[420px] w-full overflow-hidden rounded-[20px] border-2 transition-all duration-1000 sm:h-[50dvh] sm:max-h-[480px] md:h-auto md:min-h-0 md:max-h-none md:aspect-[16/11] md:rounded-[26px] ${
               !powered
                 ? "pointer-events-auto cursor-pointer"
                 : isOne || isVoid
@@ -170,7 +221,7 @@ export function RetroTV({
               boxShadow:
                 isOne || isVoid
                   ? "none"
-                  : "inset 0 0 50px rgba(0,0,0,0.95)",
+                  : "inset 0 0 28px rgba(0,0,0,0.7)",
               borderColor:
                 cabinetOpacity > 0.4
                   ? "rgba(255,228,196,0.16)"
@@ -194,61 +245,74 @@ export function RetroTV({
             <div
               aria-hidden="true"
               className="crt-scanlines pointer-events-none absolute inset-0 transition-opacity duration-700"
-              style={{ opacity: powered ? Math.min(0.45, cabinetOpacity * 0.45) : 0.2 }}
+              style={{ opacity: powered ? Math.min(0.22, cabinetOpacity * 0.22) : 0.15 }}
             />
 
-            {/* Curved glass specular reflection & barrel vignette */}
+            {/* Curved glass specular reflection & gentle barrel vignette */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 rounded-[20px] transition-opacity duration-700 md:rounded-[26px]"
               style={{
                 opacity: cabinetOpacity,
                 background:
-                  "radial-gradient(circle at 30% 22%, rgba(255,255,255,0.06) 0%, transparent 45%), radial-gradient(circle at 50% 50%, transparent 58%, rgba(0,0,0,0.72) 100%)",
+                  "radial-gradient(circle at 30% 22%, rgba(255,255,255,0.05) 0%, transparent 45%), radial-gradient(circle at 50% 50%, transparent 68%, rgba(0,0,0,0.36) 100%)",
               }}
             />
 
-            {/* Power-Off Standby Invitation (brief, clear concept — no name-dropping) */}
+            {/* Power-Off Standby Invitation (clear context for newcomers without breaking the spell) */}
             {!powered && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
-                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full border border-amber-300/25 bg-amber-500/10 shadow-[0_0_25px_rgba(232,148,86,0.22)]">
-                  <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-amber-400 shadow-[0_0_10px_#fbbf24]" />
-                </div>
-                <p className="font-serif text-xl tracking-wide text-stone-100 sm:text-2xl">
-                  Look at someone. Turn the dial.
+              <div className="absolute inset-0 flex flex-col items-center justify-center px-5 py-4 text-center sm:p-6">
+                <p className="font-mono text-[9px] tracking-[0.22em] text-amber-200/70 uppercase sm:text-[10px]">
+                  Inspired by Ram Dass · Channels of Consciousness
                 </p>
-                <p className="mt-2 max-w-xs text-xs leading-relaxed text-stone-400 sm:text-[13px]">
-                  Six ways of seeing who you are — from outer body to quiet stillness.
+                <p className="mt-2 font-serif text-xl tracking-wide text-stone-100 sm:mt-2.5 sm:text-3xl">
+                  Picture someone. Now turn the dial.
                 </p>
-                <span className="mt-4 rounded-full border border-amber-200/25 bg-amber-500/10 px-4 py-1.5 font-mono text-[10px] tracking-[0.22em] text-amber-200 uppercase">
-                  Power on
+                <p className="mt-2 max-w-sm text-xs leading-relaxed text-stone-300/85 sm:mt-2.5 sm:text-[13px]">
+                  Six interactive channels of perception — peeling back the
+                  layers from outer body and passing thoughts to soul, oneness,
+                  and pure stillness.
+                </p>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onTogglePower();
+                  }}
+                  className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-full border border-amber-200/35 bg-amber-500/15 px-5 py-2 font-mono text-[10px] tracking-[0.22em] text-amber-100 uppercase shadow-[0_0_24px_rgba(232,148,86,0.22)] transition hover:border-amber-200/55 hover:bg-amber-500/25 active:scale-95 sm:mt-5"
+                >
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-amber-300 shadow-[0_0_8px_#fbbf24]" />
+                  Turn Set On
+                </button>
+                <span className="mt-2.5 hidden font-mono text-[9px] tracking-[0.18em] text-stone-500 uppercase sm:inline">
+                  Drag dial, tap 1–6, or press ? anytime to read the meaning
                 </span>
               </div>
             )}
 
             {/* Minimal Vintage OSD Channel Readout (Top) */}
             {powered && !isVoid && (
-              <div className="pointer-events-none absolute top-3.5 right-4 left-4 flex items-center justify-between sm:top-4 sm:right-5 sm:left-5">
+              <div className="pointer-events-none absolute top-3 right-3.5 left-3.5 flex items-center justify-between sm:top-4 sm:right-5 sm:left-5">
                 <span
-                  className="font-mono text-[11px] tracking-[0.2em] uppercase transition-colors duration-500"
+                  className="font-mono text-[10px] tracking-[0.18em] uppercase transition-colors duration-500 sm:text-[11px] sm:tracking-[0.2em]"
                   style={{
                     color: def.theme.textAccent,
                     textShadow: `0 0 12px ${def.theme.primary}`,
-                    opacity: 0.85,
+                    opacity: 0.9,
                   }}
                 >
                   {def.code} · {def.name}
                 </span>
-                <span className="font-mono text-[10px] tracking-widest text-stone-400/70 uppercase">
+                <span className="font-mono text-[9px] tracking-widest text-stone-400/75 uppercase sm:text-[10px]">
                   {def.inTime ? "in time" : "timeless"}
                 </span>
               </div>
             )}
 
-            {/* Whispered Single-Line Story Cue + Channel-Specific "?" Guide */}
+            {/* Whispered Single-Line Story Cue + Clear Channel Guide Button */}
             {powered && !isVoid && (
-              <div className="pointer-events-none absolute right-4 bottom-3.5 left-4 flex items-end justify-between gap-3 sm:right-5 sm:bottom-4 sm:left-5">
-                <p className="max-w-md font-serif text-sm italic leading-snug text-stone-200/85 drop-shadow sm:text-base">
+              <div className="pointer-events-none absolute right-3.5 bottom-3 left-3.5 flex items-end justify-between gap-2.5 sm:right-5 sm:bottom-4 sm:left-5 sm:gap-3">
+                <p className="max-w-md font-serif text-xs italic leading-snug text-stone-200/90 drop-shadow sm:text-base">
                   {def.whisper}
                 </p>
                 <button
@@ -257,10 +321,11 @@ export function RetroTV({
                     e.stopPropagation();
                     onOpenEssence();
                   }}
-                  aria-label={`About ${def.name}`}
-                  className="pointer-events-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/45 font-mono text-xs text-stone-200 backdrop-blur-sm transition hover:border-white/45 hover:text-white"
+                  aria-label={`Read meaning and quotes for ${def.name}`}
+                  className="pointer-events-auto flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-white/25 bg-black/55 px-2.5 py-1 font-mono text-[10px] tracking-wider text-stone-100 uppercase backdrop-blur-sm transition hover:border-white/50 hover:bg-black/75 hover:text-white"
                 >
-                  ?
+                  <span>?</span>
+                  <span className="hidden sm:inline">Meaning</span>
                 </button>
               </div>
             )}
@@ -269,7 +334,7 @@ export function RetroTV({
 
         {/* RIGHT (Desktop) / BOTTOM (Mobile): Tactile Retro Control Console */}
         <div
-          className={`relative z-10 flex flex-row items-center justify-between gap-2 border-t border-amber-200/10 px-3 py-2 transition-opacity duration-1000 md:w-56 md:flex-col md:justify-between md:gap-3 md:border-t-0 md:border-l md:px-5 md:py-6 ${
+          className={`relative z-10 flex flex-row items-center justify-between gap-2 border-t border-amber-200/10 px-3.5 py-2.5 transition-opacity duration-1000 md:w-56 md:flex-col md:justify-between md:gap-3 md:border-t-0 md:border-l md:px-5 md:py-6 ${
             isVoid ? "pointer-events-none" : "pointer-events-auto"
           }`}
           style={{
@@ -310,32 +375,51 @@ export function RetroTV({
             </div>
           </div>
 
-          {/* Mobile Prev Button + Compact Dial + Next Button */}
-          <div className="flex items-center gap-1.5 md:hidden">
-            <button
-              type="button"
-              disabled={!powered || channel <= 1}
-              onClick={() => channel > 1 && onSelectChannel((channel - 1) as ChannelId)}
-              aria-label="Previous channel"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-amber-200/15 bg-black/40 font-mono text-sm text-stone-300 transition active:scale-95 disabled:opacity-25"
-            >
-              ‹
-            </button>
-            <RotaryDial
-              channel={channel}
-              powered={powered}
-              onSelectChannel={onSelectChannel}
-              size="sm"
-            />
-            <button
-              type="button"
-              disabled={!powered || channel >= 6}
-              onClick={() => channel < 6 && onSelectChannel((channel + 1) as ChannelId)}
-              aria-label="Next channel"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-amber-200/15 bg-black/40 font-mono text-sm text-stone-300 transition active:scale-95 disabled:opacity-25"
-            >
-              ›
-            </button>
+          {/* Mobile Console: Compact Nixie + Prev/Dial/Next + Icon-only Power Switch */}
+          <div className="flex w-full items-center justify-between gap-2 md:hidden">
+            <div className="flex min-w-[42px] flex-col items-center rounded-lg border border-black/80 bg-[#080706] px-2.5 py-1.5 shadow-inner">
+              <span className="font-mono text-[8px] tracking-widest text-stone-500 uppercase">
+                Ch
+              </span>
+              <span
+                className="mt-0.5 font-mono text-sm font-semibold leading-none tracking-wider transition-colors duration-300"
+                style={{
+                  color: powered ? def.theme.textAccent : "#332a24",
+                  textShadow: powered ? `0 0 10px ${def.theme.primary}` : "none",
+                }}
+              >
+                {powered ? `0${channel}` : "--"}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={!powered || channel <= 1}
+                onClick={() => channel > 1 && onSelectChannel((channel - 1) as ChannelId)}
+                aria-label="Previous channel"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-amber-200/15 bg-black/40 font-mono text-sm text-stone-300 transition active:scale-95 disabled:opacity-25"
+              >
+                ‹
+              </button>
+              <RotaryDial
+                channel={channel}
+                powered={powered}
+                onSelectChannel={onSelectChannel}
+                size="sm"
+              />
+              <button
+                type="button"
+                disabled={!powered || channel >= 6}
+                onClick={() => channel < 6 && onSelectChannel((channel + 1) as ChannelId)}
+                aria-label="Next channel"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-amber-200/15 bg-black/40 font-mono text-sm text-stone-300 transition active:scale-95 disabled:opacity-25"
+              >
+                ›
+              </button>
+            </div>
+
+            <PowerButton powered={powered} onClick={onTogglePower} size="sm" />
           </div>
 
           {/* Desktop Main Rotary Dial */}
@@ -347,43 +431,17 @@ export function RetroTV({
               size="md"
             />
             <span className="font-mono text-[10px] tracking-[0.2em] text-stone-500 uppercase">
-              {powered ? "Turn or click dial" : "Standby"}
+              {powered ? "Turn or click dial" : "Click to start"}
             </span>
           </div>
 
-          {/* Power & Sound Controls + Retro Speaker Grille */}
-          <div className="flex flex-col items-end gap-2 md:w-full md:items-stretch md:gap-3">
-            <div className="flex items-center gap-2 md:justify-between">
-              <button
-                type="button"
-                onClick={onTogglePower}
-                aria-label={powered ? "Turn TV off" : "Turn TV on"}
-                className="flex items-center gap-1.5 rounded-full border border-amber-200/15 bg-black/45 px-3 py-1.5 font-mono text-[10px] tracking-wider text-stone-300 uppercase transition hover:border-amber-200/35 hover:text-white active:scale-95"
-              >
-                <span
-                  className="h-1.5 w-1.5 rounded-full"
-                  style={{
-                    backgroundColor: powered ? "#4ade80" : "#f59e0b",
-                    boxShadow: powered ? "0 0 6px #4ade80" : "0 0 6px #f59e0b",
-                  }}
-                />
-                {powered ? "On" : "Off"}
-              </button>
+          {/* Desktop Hardware Footer: Icon-Only Power Switch + Vintage Speaker Grille */}
+          <div className="hidden w-full items-center gap-3 md:flex">
+            <PowerButton powered={powered} onClick={onTogglePower} size="md" />
 
-              <button
-                type="button"
-                onClick={onToggleMute}
-                aria-label={muted ? "Unmute audio" : "Mute audio"}
-                className="flex items-center gap-1.5 rounded-full border border-amber-200/15 bg-black/45 px-3 py-1.5 font-mono text-[10px] tracking-wider text-stone-300 uppercase transition hover:border-amber-200/35 hover:text-white active:scale-95"
-              >
-                <span>{muted ? "Muted" : "Sound"}</span>
-              </button>
-            </div>
-
-            {/* Vintage Slotted Speaker Grille (Desktop) */}
             <div
               aria-hidden="true"
-              className="hidden flex-col gap-1.5 rounded-md border border-black/60 bg-black/35 p-2.5 md:flex"
+              className="flex flex-1 flex-col gap-1.5 rounded-md border border-black/60 bg-black/35 p-2.5"
             >
               {[0, 1, 2, 3].map((slot) => (
                 <div
@@ -396,9 +454,9 @@ export function RetroTV({
         </div>
       </div>
 
-      {/* Bottom Channel Legend Pills (quick jump + current layer cue) */}
+      {/* Bottom Channel Legend Pills (symmetric 3x2 preset pad on mobile, single row on larger screens) */}
       <div
-        className={`relative z-20 mt-2.5 flex flex-wrap items-center justify-center gap-1.5 transition-all duration-700 sm:gap-2 md:mt-4 ${
+        className={`relative z-20 mt-2.5 grid w-full max-w-md grid-cols-3 gap-1.5 transition-all duration-700 sm:flex sm:max-w-none sm:flex-wrap sm:items-center sm:justify-center sm:gap-2 md:mt-4 ${
           isVoid ? "pointer-events-none opacity-0" : "pointer-events-auto opacity-100"
         }`}
       >
@@ -409,7 +467,7 @@ export function RetroTV({
               key={c.id}
               type="button"
               onClick={() => onSelectChannel(c.id)}
-              className="rounded-full px-2.5 py-1 font-mono text-[11px] tracking-wider transition-all duration-300 sm:px-3"
+              className="cursor-pointer rounded-full px-2 py-1.5 text-center font-mono text-[10px] tracking-wider transition-all duration-300 sm:px-3 sm:py-1 sm:text-[11px]"
               style={{
                 backgroundColor: active
                   ? "rgba(255,255,255,0.09)"
@@ -417,7 +475,7 @@ export function RetroTV({
                 border: active
                   ? `1px solid ${c.theme.primary}`
                   : "1px solid rgba(255,255,255,0.07)",
-                color: active ? c.theme.textAccent : "rgba(214, 211, 209, 0.52)",
+                color: active ? c.theme.textAccent : "rgba(214, 211, 209, 0.56)",
               }}
             >
               <span className="opacity-65">{c.roman}.</span> {c.shellLabel}

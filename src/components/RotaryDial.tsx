@@ -19,6 +19,27 @@ const DIAL_ANGLES: Record<ChannelId, number> = {
   6: 125,
 };
 
+const MIN_ANGLE = -125;
+const MAX_ANGLE = 125;
+/** 50° between notches; require 30° travel past current notch (10° hysteresis band) */
+const STEP_THRESHOLD_DEG = 30;
+/** Radius around knob center where circular atan2 gets noisy on small screens */
+const CENTER_DEADZONE_PX = 12;
+const WHEEL_STEP_DELTA = 55;
+const WHEEL_COOLDOWN_MS = 150;
+const WHEEL_IDLE_RESET_MS = 280;
+
+function clamp(v: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, v));
+}
+
+function normalizeDeltaDeg(deg: number): number {
+  let d = deg;
+  while (d > 180) d -= 360;
+  while (d < -180) d += 360;
+  return d;
+}
+
 export function RotaryDial({
   channel,
   powered,
@@ -29,36 +50,36 @@ export function RotaryDial({
   const draggingRef = useRef(false);
   const movedRef = useRef(false);
   const startPosRef = useRef({ x: 0, y: 0 });
+  const lastPosRef = useRef({ x: 0, y: 0 });
+  const lastPointerAngleRef = useRef<number | null>(null);
+  const dialAngleRef = useRef<number>(DIAL_ANGLES[channel]);
+  const dragChannelRef = useRef<ChannelId>(channel);
+
+  const wheelDeltaRef = useRef(0);
+  const lastWheelStepAtRef = useRef(0);
+  const lastWheelEventAtRef = useRef(0);
+
   const [liveAngle, setLiveAngle] = useState<number | null>(null);
 
   const activeDef = CHANNELS[channel - 1];
   const displayAngle = liveAngle ?? DIAL_ANGLES[channel];
-  const dim = size === "sm" ? 98 : 164;
+  const dim = size === "sm" ? 110 : 164;
   const knobDim = size === "sm" ? 48 : 84;
-  const ringRadius = size === "sm" ? 40 : 68;
+  const ringRadius = size === "sm" ? 42 : 68;
 
-  const angleToChannel = (deg: number): ChannelId => {
-    const clamped = Math.max(-135, Math.min(135, deg));
-    let closest: ChannelId = 1;
-    let bestDist = Infinity;
-    for (const ch of [1, 2, 3, 4, 5, 6] as ChannelId[]) {
-      const d = Math.abs(DIAL_ANGLES[ch] - clamped);
-      if (d < bestDist) {
-        bestDist = d;
-        closest = ch;
-      }
-    }
-    return closest;
-  };
-
-  const computePointerAngle = (clientX: number, clientY: number): number => {
+  const getPointerAngleIfOutsideDeadzone = (
+    clientX: number,
+    clientY: number
+  ): number | null => {
     const el = knobRef.current;
-    if (!el) return DIAL_ANGLES[channel];
+    if (!el) return null;
     const rect = el.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    const rad = Math.atan2(clientX - cx, -(clientY - cy));
-    return (rad * 180) / Math.PI;
+    const dx = clientX - (rect.left + rect.width / 2);
+    const dy = clientY - (rect.top + rect.height / 2);
+    if (Math.hypot(dx, dy) < CENTER_DEADZONE_PX) {
+      return null;
+    }
+    return (Math.atan2(dx, -dy) * 180) / Math.PI;
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -66,32 +87,83 @@ export function RotaryDial({
     draggingRef.current = true;
     movedRef.current = false;
     startPosRef.current = { x: e.clientX, y: e.clientY };
+    lastPosRef.current = { x: e.clientX, y: e.clientY };
+    dialAngleRef.current = DIAL_ANGLES[channel];
+    dragChannelRef.current = channel;
+    lastPointerAngleRef.current = getPointerAngleIfOutsideDeadzone(
+      e.clientX,
+      e.clientY
+    );
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!draggingRef.current) return;
-    const dist = Math.hypot(
+
+    const totalDist = Math.hypot(
       e.clientX - startPosRef.current.x,
       e.clientY - startPosRef.current.y
     );
-    // Require > 6px pointer travel before treating interaction as a drag
-    if (!movedRef.current && dist <= 6) return;
+    // Require > 10px travel before treating a slightly wobbly touch as a drag
+    if (!movedRef.current && totalDist <= 10) return;
 
-    movedRef.current = true;
-    const deg = computePointerAngle(e.clientX, e.clientY);
-    const clamped = Math.max(-135, Math.min(135, deg));
-    setLiveAngle(clamped);
-    const next = angleToChannel(clamped);
-    if (next !== channel) {
-      onSelectChannel(next);
+    if (!movedRef.current) {
+      movedRef.current = true;
+      lastPosRef.current = { x: e.clientX, y: e.clientY };
+      lastPointerAngleRef.current = getPointerAngleIfOutsideDeadzone(
+        e.clientX,
+        e.clientY
+      );
+      setLiveAngle(dialAngleRef.current);
+      return;
+    }
+
+    const pointerAngle = getPointerAngleIfOutsideDeadzone(e.clientX, e.clientY);
+    let stepDeg = 0;
+
+    if (lastPointerAngleRef.current !== null && pointerAngle !== null) {
+      // Relative unwrapped delta prevents the -180/+180 seam from jumping Ch 1 <-> Ch 6
+      stepDeg = clamp(
+        normalizeDeltaDeg(pointerAngle - lastPointerAngleRef.current),
+        -28,
+        28
+      );
+    } else {
+      // Smooth linear fallback when pointer is near the center of the knob
+      const dx = e.clientX - lastPosRef.current.x;
+      const dy = e.clientY - lastPosRef.current.y;
+      stepDeg = clamp((dx - dy) * 0.85, -24, 24);
+    }
+
+    lastPosRef.current = { x: e.clientX, y: e.clientY };
+    lastPointerAngleRef.current = pointerAngle;
+
+    const nextAngle = clamp(
+      dialAngleRef.current + stepDeg,
+      MIN_ANGLE,
+      MAX_ANGLE
+    );
+    dialAngleRef.current = nextAngle;
+    setLiveAngle(nextAngle);
+
+    const activeCh = dragChannelRef.current;
+    const anchor = DIAL_ANGLES[activeCh];
+    if (activeCh < 6 && nextAngle >= anchor + STEP_THRESHOLD_DEG) {
+      const nextCh = (activeCh + 1) as ChannelId;
+      dragChannelRef.current = nextCh;
+      onSelectChannel(nextCh);
+    } else if (activeCh > 1 && nextAngle <= anchor - STEP_THRESHOLD_DEG) {
+      const nextCh = (activeCh - 1) as ChannelId;
+      dragChannelRef.current = nextCh;
+      onSelectChannel(nextCh);
     }
   };
 
-  const handlePointerUp = () => {
+  const finishDrag = (allowTap: boolean) => {
     if (!draggingRef.current) return;
     draggingRef.current = false;
     setLiveAngle(null);
-    if (!movedRef.current) {
+
+    if (allowTap && !movedRef.current) {
       // Single click/tap on the center knob turns TV on or advances one channel
       if (!powered) {
         onSelectChannel(channel);
@@ -103,9 +175,29 @@ export function RotaryDial({
   };
 
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (e.deltaY > 0 || e.deltaX > 0) {
+    const now = performance.now();
+    if (now - lastWheelEventAtRef.current > WHEEL_IDLE_RESET_MS) {
+      wheelDeltaRef.current = 0;
+    }
+    lastWheelEventAtRef.current = now;
+
+    const delta =
+      Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    if (delta === 0) return;
+
+    wheelDeltaRef.current += delta;
+
+    if (now - lastWheelStepAtRef.current < WHEEL_COOLDOWN_MS) {
+      return;
+    }
+
+    if (wheelDeltaRef.current >= WHEEL_STEP_DELTA) {
+      wheelDeltaRef.current = 0;
+      lastWheelStepAtRef.current = now;
       if (channel < 6) onSelectChannel((channel + 1) as ChannelId);
-    } else if (e.deltaY < 0 || e.deltaX < 0) {
+    } else if (wheelDeltaRef.current <= -WHEEL_STEP_DELTA) {
+      wheelDeltaRef.current = 0;
+      lastWheelStepAtRef.current = now;
       if (channel > 1) onSelectChannel((channel - 1) as ChannelId);
     }
   };
@@ -138,20 +230,23 @@ export function RotaryDial({
           <button
             key={ch.id}
             type="button"
+            onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
               e.stopPropagation();
               onSelectChannel(ch.id);
             }}
             aria-label={`Channel ${ch.id}: ${ch.name}`}
             style={{
-              transform: `translate(${x}px, ${y}px)`,
+              left: `calc(50% + ${x.toFixed(2)}px)`,
+              top: `calc(50% + ${y.toFixed(2)}px)`,
+              transform: "translate(-50%, -50%)",
               color: isActive
                 ? activeDef.theme.textAccent
-                : "rgba(214, 198, 178, 0.52)",
+                : "rgba(214, 198, 178, 0.58)",
               textShadow: isActive ? `0 0 10px ${activeDef.theme.primary}` : "none",
             }}
-            className={`absolute z-20 flex cursor-pointer items-center justify-center rounded-full font-mono font-medium transition-all duration-200 hover:scale-125 hover:text-amber-100 focus:outline-none ${
-              size === "sm" ? "h-5 w-5 text-[10px]" : "h-6 w-6 text-[11px]"
+            className={`absolute z-20 flex cursor-pointer items-center justify-center rounded-full font-mono font-medium transition-colors duration-150 hover:bg-amber-200/12 hover:text-amber-100 focus:outline-none focus-visible:ring-1 focus-visible:ring-amber-300/60 ${
+              size === "sm" ? "h-6 w-6 text-[11px]" : "h-7 w-7 text-[11px]"
             }`}
           >
             {ch.id}
@@ -177,8 +272,9 @@ export function RotaryDial({
         aria-valuetext={`Channel ${channel}: ${activeDef.name}`}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
+        onPointerUp={() => finishDrag(true)}
+        onPointerCancel={() => finishDrag(false)}
+        onLostPointerCapture={() => finishDrag(false)}
         onKeyDown={handleKeyDown}
         style={{
           width: knobDim,
